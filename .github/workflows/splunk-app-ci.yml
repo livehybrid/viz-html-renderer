@@ -39,8 +39,7 @@ jobs:
         uses: livehybrid/deploy-splunk-app-action/splunk-versions@v1
 
   package:
-    # ubuntu-24.04 because ubuntu-latest (26.04) has no Python 3.9.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -48,7 +47,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.9"
+          python-version: "3.13"
 
       - name: Determine version
         id: version
