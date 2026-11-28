@@ -361,8 +361,8 @@ Two layers, both run in CI on every push and gating every release:
   (script stripping, handler stripping, `javascript:` neutering, embedded-document
   vectors, the pre-1.0.5 regex bypasses) plus config/conf drift guards.
 - **End-to-end (Playwright)** — `npm run e2e`. Boots the **staged package** on a
-  real `splunk/splunk:10.4.0` container (`docker/docker-compose.yml`, with the
-  feature flag mounted), creates a Studio dashboard via REST, then asserts in a
+  real Splunk container, 10.4 and the newest 10.6 (`docker/docker-compose.yml`,
+  with the feature flag mounted), creates a Studio dashboard via REST, then asserts in a
   headless browser that the viz renders, interpolates a live search result and
   strips hostile payloads — and captures a render screenshot as a build artifact.
 
