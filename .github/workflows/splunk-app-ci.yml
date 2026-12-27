@@ -152,11 +152,40 @@ jobs:
         uses: actions/checkout@v7
       - name: Free runner disk
         uses: livehybrid/deploy-splunk-app-action/splunk-docker/free-disk@v1
-      - name: Download staged app
+      - name: Download the shipped tarball
         uses: actions/download-artifact@v8
         with:
-          name: stage-contents
-          path: stage-app
+          name: dist
+          path: dist
+      - name: Unpack the tarball into the directory Splunk mounts
+        # The tarball is what a release ships (version stamped, permissions
+        # normalised by app-package). The oracles below are read from it here,
+        # in the shell, so the specs never derive them from the app's own code.
+        shell: bash
+        run: |
+          set -euo pipefail
+          n=$(ls dist/*.tar.gz | wc -l)
+          [ "$n" = 1 ] || { echo "::error::expected one tarball in dist/, found $n"; exit 1; }
+          tb=$(ls dist/*.tar.gz)
+          mkdir stage-app
+          tar -xzf "$tb" -C stage-app --strip-components=1
+          conf=stage-app/default/app.conf
+          ver=$(sed -n 's/^version *= *//p' "$conf" | head -n1)
+          bld=$(sed -n 's/^build *= *//p' "$conf" | head -n1)
+          # A second copy, outside the mount, so the oracle cannot move with the installed files.
+          mkdir "$RUNNER_TEMP/oracle"
+          tar -xzf "$tb" -C "$RUNNER_TEMP/oracle" --strip-components=1
+          v="$RUNNER_TEMP/oracle/appserver/static/visualizations"
+          # Every viz directory the tarball ships (the spec requires a stanza for each).
+          dirs=$(cd "$v" && ls -d */ | tr -d / | paste -sd, -)
+          [ -n "$dirs" ] || { echo "::error::tarball ships no visualization directory"; exit 1; }
+          {
+            echo "EXPECTED_APP_VERSION=$ver"
+            echo "EXPECTED_APP_BUILD=$bld"
+            echo "EXPECTED_VIZ_ROOT=$v"
+            echo "EXPECTED_VIZ_DIRS=$dirs"
+          } >> "$GITHUB_ENV"
+          echo "tarball $tb: version $ver build $bld viz $dirs"
       - name: Start Splunk (wait for health)
         # The container's splunk user (another uid) only reads the viz: 755.
         uses: livehybrid/deploy-splunk-app-action/splunk-docker/start@v1
